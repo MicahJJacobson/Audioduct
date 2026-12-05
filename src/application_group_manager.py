@@ -5,6 +5,7 @@ from application_group import ApplicationGroup
 from pulsectl import PulseIndexError
 from pulsectl import PulseError
 from pulse_builder import PulseBuilder
+from pulsectl import PulseOperationInvalid
 
 
 class ApplicationGroupManager:
@@ -18,8 +19,8 @@ class ApplicationGroupManager:
         pulse = await PulseBuilder.build()
         #groups = await ApplicationGroups.getInstance() 
         while True:
-            try: 
-                async for event in pulse.subscribe_events("sink_input"):
+            async for event in pulse.subscribe_events("sink_input"):
+                try:
                     if event.t == "new":
                         print(f"new stream, index {event.index}")
                         sink_input = await pulse.sink_input_info(event.index)
@@ -31,10 +32,12 @@ class ApplicationGroupManager:
                     elif event.t == "change":
                         print(f"updated stream, index {event.index}")
                         sink_input = await pulse.sink_input_info(event.index)
-                        await cls.update_sink_input(sink_input)
-            except PulseError as e: # I may need to remove this later, seeing if it will run fine with this cause I keep getting it crash because of a PulseError. This was previously a PulseIndexError
-                pulse = await PulseBuilder.reconnect(pulse)
-                pass
+                        await cls.update_sink_input(sink_input)        
+                except PulseIndexError: # sink_input was destroyed and no longer exists, this is fine so we will pass it
+                    pass
+                except PulseError as e: # I may need to remove this later, seeing if it will run fine with this cause I keep getting it crash because of a PulseError. This was previously a PulseIndexError
+                    pulse = await PulseBuilder.reconnect(pulse)
+                    pass
         await PulseBuilder.close(pulse)
 
 
@@ -77,10 +80,13 @@ class ApplicationGroupManager:
                 application_group.add_sink_input(sink_input)
                 ApplicationGroups.record_sink_input_owner(sink_input)
         else:
-            client = await pulse.client_info(sink_input.client)
-            if not client: # If the client doesn't exist
-                raise RuntimeError(f"Client {sink_input.client} does not exist")
-                return
+            try:
+                client = await pulse.client_info(sink_input.client)
+            except PulseOperationInvalid:
+                print(f"sink_input {sink_input} does not have a client")
+            #if not client: # If the client doesn't exist
+            #    raise RuntimeError(f"Client {sink_input.client} does not exist")
+            #    return
             else: # if the client exists but isn't in ApplicationGroups, build the ApplicationGroup and add it
                 application_group = await cls.build_application_group(sink_input.client)
          
@@ -105,12 +111,15 @@ class ApplicationGroupManager:
     async def update_sink_input(cls, sink_input: PulseSinkInputInfo) -> void:
         pulse = await Audioduct.getInstance()
         application_group = ApplicationGroups.get_application_group_from_client_index(sink_input.client)
-        application_group.update_sink_input(sink_input)
-        #sink_inputs = application_group.sink_inputs
-        #for si in sink_inputs:
-            #if si.index == sink_input.index:
-        client_index = application_group.client.index 
-        ApplicationGroups.print_client_short(client_index)
+        if application_group:
+
+            application_group = ApplicationGroups.get_application_group_from_client_index(sink_input.client)
+            application_group.update_sink_input(sink_input)
+            #sink_inputs = application_group.sink_inputs
+            #for si in sink_inputs:
+                #if si.index == sink_input.index:
+            client_index = application_group.client.index 
+            ApplicationGroups.print_client_short(client_index)
                 
 
 

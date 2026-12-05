@@ -8,6 +8,10 @@ class ApplicationGroups:
     def __init__(self):
         raise RuntimeError("Call ApplicationGroups.getInstance() instead of the ApplicationGroups constructor")
 
+    @classmethod
+    def get_application_groups(cls) -> dict[ApplicationGroup]:
+        return cls._groups
+
     # could not have add_sink_input in this file to prevent circular import. Had to use this to give ApplicationGroupManager access to the groups
     @classmethod
     def get_application_group_from_client_index(cls, client_index: int) -> ApplicationGroup | None:
@@ -34,6 +38,12 @@ class ApplicationGroups:
         return None
 
     @classmethod
+    def get_sink_inputs_from_client_index(cls, client_index: int) -> list[ApplicationGroup]:
+        application_group = cls.get_application_group_from_client_index(client_index)
+        sink_inputs = application_group.sink_inputs
+        return sink_inputs
+
+    @classmethod
     def add_application_group(cls, group: ApplicationGroup):
         client = group.client
         sink_inputs = group.sink_inputs
@@ -53,12 +63,15 @@ class ApplicationGroups:
 
     @classmethod
     def print_client_short(cls, client_index: int):
-        print(f"Client: {cls._groups.get(client_index).client.name} {client_index}", end="")
-        for i in range(5):
-            print(" ", end="")
-        print("sink_inputs: ", end="")
-        application_group = ApplicationGroups.get_application_group_from_client_index(client_index)
-        sink_inputs = application_group.sink_inputs
-        for sink_input in sink_inputs:
-            print(f"{{Name: {sink_input.name}, Index: {sink_input.index}}}, ", end="")
-        print("")
+        try:
+            print(f"Client: {cls._groups.get(client_index).client.name} {client_index}", end="")
+            for i in range(5):
+                print(" ", end="")
+            print("sink_inputs: ", end="")
+            application_group = ApplicationGroups.get_application_group_from_client_index(client_index)
+            sink_inputs = application_group.sink_inputs
+            for sink_input in sink_inputs:
+                print(f"{{Name: {sink_input.name}, Index: {sink_input.index}}}, ", end="")
+            print("")
+        except AttributeError: # the client does not exist
+            raise RuntimeError(f"Client {client_index} does not exist")

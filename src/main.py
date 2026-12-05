@@ -2,11 +2,13 @@ from audioduct import Audioduct
 import asyncio
 import typer
 from application_group_manager import ApplicationGroupManager
+import sink_move_test
 #def make_channel(name: str, real_sink: str):
 #    subprocess.run("pactl", "load-module", "module-null-sink", f"sink-name={name}", f"sink-properties=device.description={name}")
 
 async def main():
     await ApplicationGroupManager.initialize()
+    await sink_move_test.test_function()
     await ApplicationGroupManager.listen_for_sink_inputs()
 
 async def list_sinks():
