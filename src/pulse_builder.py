@@ -1,7 +1,9 @@
-import subprocess
 import asyncio
+import subprocess
+
 import pulsectl_asyncio
 from pulsectl_asyncio import PulseAsync
+
 
 # builder class for pulse instances
 class PulseBuilder:
@@ -12,7 +14,7 @@ class PulseBuilder:
         raise RuntimeError("Call PulseBuilder.build() instead of the constructor")
 
     @classmethod
-    async def build(cls):
+    async def create(cls):
         pulse = PulseAsync(f"pulse-{cls._count}")
         await pulse.connect()
         cls._count += 1

@@ -11,5 +11,7 @@ class OutputSinks:
     def get_output_sinks(cls):
         return cls._output_sinks
 
-    
+    @classmethod
+    def add_output_sink(cls, sink_name: str, output_sink: OutputSink):
+        cls._output_sinks[sink_name] = output_sink
 
